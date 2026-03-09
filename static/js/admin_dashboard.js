@@ -1,17 +1,187 @@
-(function(){
-const $=id=>document.getElementById(id);let adminToken=localStorage.getItem('adminToken')||'';let adminName=localStorage.getItem('adminName')||'';let adminSchoolId=localStorage.getItem('adminSchoolId')||'';let master={};
-async function apiFetch(url,opts={}){const headers={Authorization:adminToken,'Content-Type':'application/json',...(opts.headers||{})};const r=await fetch(url,{...opts,headers});if(r.status===401){$('adminGateOverlay').style.display='flex';throw new Error('401')}return r}
-async function attemptLogin(e){e?.preventDefault();const school_id=$('loginUser').value.trim(),password=$('loginPass').value;const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({school_id,password})});const d=await r.json();if(!d.success||!d.profile?.is_staff){$('loginError').textContent='Login failed';return;}executeUnlock(d.profile,d.token)}
-function executeUnlock(profile,token){adminToken=token;adminName=profile.name||'';adminSchoolId=profile.school_id||'';localStorage.setItem('adminToken',token);localStorage.setItem('adminName',adminName);localStorage.setItem('adminSchoolId',adminSchoolId);localStorage.setItem('adminPhoto',profile.photo||'default.png');$('adminGateOverlay').style.display='none';$('activeAdminName').textContent=adminName;loadData()}
-async function loadData(){const [books,users,admins,transactions,categories,approval,requests,leaderboard,cards,news]=await Promise.all(['/api/admin/books','/api/admin/users','/api/admin/admins','/api/admin/transactions','/api/categories','/api/admin/approval-records','/api/admin/registration-requests','/api/monthly_leaderboard','/api/home_cards','/api/news_posts'].map(u=>apiFetch(u).then(r=>r.json())));master={books,users,admins,transactions,categories,approval,requests,leaderboard,cards,news};renderConsole();renderRequests();}
-function switchView(view){['console','users','inventory','requests'].forEach(v=>$(v+'View').style.display=v===view?'block':'none');}
-function renderConsole(){const body=$('monitorBody');if(!body)return;const rows=(master.transactions||[]).filter(t=>['reserved','borrowed'].includes(String(t.status||'').toLowerCase()));body.innerHTML=rows.map(t=>`<tr><td>${t.book_no||''}</td><td>${t.title||''}</td><td>${t.borrower_name||''}</td><td>${t.school_id||''}</td><td>${t.date||''}</td><td>${t.status||''}</td><td><button onclick="openBorrowForm('${t.book_no}')" ${String(t.status).toLowerCase()==='reserved'?'':'disabled'}>Borrow</button><button onclick="releaseAsset('${t.book_no}','${t.request_id||''}')" ${String(t.status).toLowerCase()==='borrowed'?'':'disabled'}>Release</button></td></tr>`).join('')}
-function openBorrowForm(bookNo){const tx=[...(master.transactions||[])].reverse().find(t=>String(t.book_no)===String(bookNo)&&String(t.status).toLowerCase()==='reserved');if(!tx)return;$('borrowBookNo').value=bookNo;$('borrowSchoolId').value=tx.school_id||'';$('borrowerName').value=tx.borrower_name||'';$('borrowerId').value=tx.school_id||'';$('borrowerPhone').value=tx.phone_number||'';$('borrowBookCode').value=tx.book_no||'';$('borrowBookTitle').value=tx.title||'';$('borrowPickupDate').value=tx.pickup_schedule||'';$('borrowRequestId').value=tx.request_id||'';$('borrowApprovedBy').value=`${adminName} (${adminSchoolId})`;$('borrowModal').style.display='flex';}
-async function submitBorrowForm(){const body={book_no:$('borrowBookNo').value,action:'borrow',return_due_date:$('borrowReturnDate').value,approved_by:$('borrowApprovedBy').value,request_id:$('borrowRequestId').value,school_id:$('borrowSchoolId').value};const r=await apiFetch('/api/process_transaction',{method:'POST',body:JSON.stringify(body)});const d=await r.json();if(d.success){$('borrowModal').style.display='none';loadData();}}
-async function releaseAsset(book_no,request_id){await apiFetch('/api/process_transaction',{method:'POST',body:JSON.stringify({book_no,action:'return',request_id})});loadData()}
-function renderRequests(){const body=$('requestsBody');if(!body)return;const reqs=master.requests||[];$('pendingBadge').textContent=String(reqs.filter(r=>r.status==='pending').length);body.innerHTML=reqs.map(r=>`<tr><td>${r.name||''}</td><td>${r.school_id||''}</td><td>${r.email||''}</td><td>${r.date_created||''}</td><td><button onclick="decideRequest('${r.request_id}','approve')">Approve</button><button onclick="decideRequest('${r.request_id}','reject')">Reject</button></td></tr>`).join('')}
-async function decideRequest(id,decision){await apiFetch(`/api/admin/registration-requests/${id}/decision`,{method:'POST',body:JSON.stringify({decision})});loadData()}
-window.openBorrowForm=openBorrowForm;window.submitBorrowForm=submitBorrowForm;window.releaseAsset=releaseAsset;window.decideRequest=decideRequest;window.switchView=switchView;
-$('loginForm')?.addEventListener('submit',attemptLogin);$('linkConsole')?.addEventListener('click',()=>switchView('console'));$('linkRequests')?.addEventListener('click',()=>switchView('requests'));
-if(adminToken){$('adminGateOverlay').style.display='none';loadData();}
+(function () {
+  const $ = (id) => document.getElementById(id);
+  let adminToken = localStorage.getItem("adminToken") || "";
+  let adminName = localStorage.getItem("adminName") || "";
+  let adminSchoolId = localStorage.getItem("adminSchoolId") || "";
+  let master = {};
+  async function apiFetch(url, opts = {}) {
+    const headers = {
+      Authorization: adminToken,
+      "Content-Type": "application/json",
+      ...(opts.headers || {}),
+    };
+    const r = await fetch(url, { ...opts, headers });
+    if (r.status === 401) {
+      $("adminGateOverlay").style.display = "flex";
+      throw new Error("401");
+    }
+    return r;
+  }
+  async function attemptLogin(e) {
+    e?.preventDefault();
+    const school_id = $("loginUser").value.trim(),
+      password = $("loginPass").value;
+    const r = await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ school_id, password }),
+    });
+    const d = await r.json();
+    if (!d.success || !d.profile?.is_staff) {
+      $("loginError").textContent = "Login failed";
+      return;
+    }
+    executeUnlock(d.profile, d.token);
+  }
+  function executeUnlock(profile, token) {
+    adminToken = token;
+    adminName = profile.name || "";
+    adminSchoolId = profile.school_id || "";
+    localStorage.setItem("adminToken", token);
+    localStorage.setItem("adminName", adminName);
+    localStorage.setItem("adminSchoolId", adminSchoolId);
+    localStorage.setItem("adminPhoto", profile.photo || "default.png");
+    $("adminGateOverlay").style.display = "none";
+    $("activeAdminName").textContent = adminName;
+    loadData();
+  }
+  async function loadData() {
+    const [
+      books,
+      users,
+      admins,
+      transactions,
+      categories,
+      approval,
+      requests,
+      leaderboard,
+      cards,
+      news,
+    ] = await Promise.all(
+      [
+        "/api/admin/books",
+        "/api/admin/users",
+        "/api/admin/admins",
+        "/api/admin/transactions",
+        "/api/categories",
+        "/api/admin/approval-records",
+        "/api/admin/registration-requests",
+        "/api/monthly_leaderboard",
+        "/api/home_cards",
+        "/api/news_posts",
+      ].map((u) => apiFetch(u).then((r) => r.json())),
+    );
+    master = {
+      books,
+      users,
+      admins,
+      transactions,
+      categories,
+      approval,
+      requests,
+      leaderboard,
+      cards,
+      news,
+    };
+    renderConsole();
+    renderRequests();
+  }
+  function switchView(view) {
+    ["console", "users", "inventory", "requests"].forEach(
+      (v) => ($(v + "View").style.display = v === view ? "block" : "none"),
+    );
+  }
+  function renderConsole() {
+    const body = $("monitorBody");
+    if (!body) return;
+    const rows = (master.transactions || []).filter((t) =>
+      ["reserved", "borrowed"].includes(String(t.status || "").toLowerCase()),
+    );
+    body.innerHTML = rows
+      .map(
+        (t) =>
+          `<tr><td>${t.book_no || ""}</td><td>${t.title || ""}</td><td>${t.borrower_name || ""}</td><td>${t.school_id || ""}</td><td>${t.date || ""}</td><td>${t.status || ""}</td><td><button onclick="openBorrowForm('${t.book_no}')" ${String(t.status).toLowerCase() === "reserved" ? "" : "disabled"}>Borrow</button><button onclick="releaseAsset('${t.book_no}','${t.request_id || ""}')" ${String(t.status).toLowerCase() === "borrowed" ? "" : "disabled"}>Release</button></td></tr>`,
+      )
+      .join("");
+  }
+  function openBorrowForm(bookNo) {
+    const tx = [...(master.transactions || [])]
+      .reverse()
+      .find(
+        (t) =>
+          String(t.book_no) === String(bookNo) &&
+          String(t.status).toLowerCase() === "reserved",
+      );
+    if (!tx) return;
+    $("borrowBookNo").value = bookNo;
+    $("borrowSchoolId").value = tx.school_id || "";
+    $("borrowerName").value = tx.borrower_name || "";
+    $("borrowerId").value = tx.school_id || "";
+    $("borrowerPhone").value = tx.phone_number || "";
+    $("borrowBookCode").value = tx.book_no || "";
+    $("borrowBookTitle").value = tx.title || "";
+    $("borrowPickupDate").value = tx.pickup_schedule || "";
+    $("borrowRequestId").value = tx.request_id || "";
+    $("borrowApprovedBy").value = `${adminName} (${adminSchoolId})`;
+    $("borrowModal").style.display = "flex";
+  }
+  async function submitBorrowForm() {
+    const body = {
+      book_no: $("borrowBookNo").value,
+      action: "borrow",
+      return_due_date: $("borrowReturnDate").value,
+      approved_by: $("borrowApprovedBy").value,
+      request_id: $("borrowRequestId").value,
+      school_id: $("borrowSchoolId").value,
+    };
+    const r = await apiFetch("/api/process_transaction", {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+    const d = await r.json();
+    if (d.success) {
+      $("borrowModal").style.display = "none";
+      loadData();
+    }
+  }
+  async function releaseAsset(book_no, request_id) {
+    await apiFetch("/api/process_transaction", {
+      method: "POST",
+      body: JSON.stringify({ book_no, action: "return", request_id }),
+    });
+    loadData();
+  }
+  function renderRequests() {
+    const body = $("requestsBody");
+    if (!body) return;
+    const reqs = master.requests || [];
+    $("pendingBadge").textContent = String(
+      reqs.filter((r) => r.status === "pending").length,
+    );
+    body.innerHTML = reqs
+      .map(
+        (r) =>
+          `<tr><td>${r.name || ""}</td><td>${r.school_id || ""}</td><td>${r.email || ""}</td><td>${r.date_created || ""}</td><td><button onclick="decideRequest('${r.request_id}','approve')">Approve</button><button onclick="decideRequest('${r.request_id}','reject')">Reject</button></td></tr>`,
+      )
+      .join("");
+  }
+  async function decideRequest(id, decision) {
+    await apiFetch(`/api/admin/registration-requests/${id}/decision`, {
+      method: "POST",
+      body: JSON.stringify({ decision }),
+    });
+    loadData();
+  }
+  window.openBorrowForm = openBorrowForm;
+  window.submitBorrowForm = submitBorrowForm;
+  window.releaseAsset = releaseAsset;
+  window.decideRequest = decideRequest;
+  window.switchView = switchView;
+  $("loginForm")?.addEventListener("submit", attemptLogin);
+  $("linkConsole")?.addEventListener("click", () => switchView("console"));
+  $("linkRequests")?.addEventListener("click", () => switchView("requests"));
+  if (adminToken) {
+    $("adminGateOverlay").style.display = "none";
+    loadData();
+  }
 })();
