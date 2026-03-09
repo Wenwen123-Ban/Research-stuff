@@ -1,19 +1,188 @@
-(function(){
-const state={books:[],auth:null,selectedBook:null,category:'All',search:''};
-const $=id=>document.getElementById(id);const toast=m=>{const t=$('toast');if(t){t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2000)}};
-async function loadBooks(){const r=await fetch('/api/books');state.books=await r.json();renderBooks();}
-function renderBooks(){const g=$('catalogBookGrid');if(!g)return;let rows=state.books.filter(b=>(state.category==='All'||b.category===state.category)&&(`${b.title||''} ${b.book_no||''}`).toLowerCase().includes(state.search.toLowerCase()));$('catalogResultCount').textContent=String(rows.length);g.innerHTML=rows.map(b=>`<div><b>${b.title}</b><div>${b.book_no}</div><button data-b='${b.book_no}'>Reserve</button></div>`).join('');g.querySelectorAll('button[data-b]').forEach(btn=>btn.onclick=()=>openReserveModal(state.books.find(b=>String(b.book_no)===btn.dataset.b)));}
-function syncSessionUI(){const sid=state.auth?.profile?.school_id||'';$('accountMenuToggle').textContent=sid?`Logged: ${sid}`:'Login';$('logoutSessionBtn').style.display=sid?'inline-block':'none';const h=$('reserveSchoolId');if(h)h.value=sid;}
-async function verifyIdOnly(){const school_id=$('userSchoolId').value.trim();const r=await fetch('/api/verify_id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({school_id})});const d=await r.json();if(!d.success){toast(d.message||'Login failed');return;}state.auth={token:d.token,profile:d.profile};localStorage.setItem('bookPageAuth',JSON.stringify(state.auth));localStorage.setItem('lbas_id',d.profile.school_id);localStorage.setItem('lbas_token',d.token);syncSessionUI();if(state.selectedBook)openReserveModal(state.selectedBook)}
-function openReserveModal(book){state.selectedBook=book;if(!state.auth){toast('Login required');$('idLoginModal').style.display='block';return;}$('modalBookTitle').textContent=book.title||'';$('modalBookNo').textContent=book.book_no||'';$('modalBookAuthor').textContent=book.author||'';$('modalBookCategory').textContent=book.category||'';$('reserveSchoolId').value=state.auth.profile.school_id;$('bookReserveModal').style.display='block';}
-async function reserveSelectedBook(){const pickupDate=$('reservePickupDate').value,pickupTime=$('reservePickupTime').value,contact_type=$('reserveContactType').value,phone_number=$('reserveContactValue').value.trim();if(!pickupDate||!pickupTime||!phone_number)return toast('Complete fields');const body={book_no:state.selectedBook.book_no,school_id:state.auth.profile.school_id,borrower_name:state.auth.profile.name||state.auth.profile.school_id,pickup_schedule:`${pickupDate} ${pickupTime}`,phone_number,contact_type,request_id:'REQ-'+Date.now().toString(36).toUpperCase(),pickup_location:'Book Page'};const r=await fetch('/api/reserve',{method:'POST',headers:{'Content-Type':'application/json',Authorization:state.auth.token},body:JSON.stringify(body)});const d=await r.json();if(!d.success)return toast(d.message||'Failed');$('bookReserveModal').style.display='none';loadBooks();}
+(function () {
+  const state = {
+    books: [],
+    auth: null,
+    selectedBook: null,
+    category: "All",
+    search: "",
+  };
+  const $ = (id) => document.getElementById(id);
+  const toast = (m) => {
+    const t = $("toast");
+    if (t) {
+      t.textContent = m;
+      t.style.display = "block";
+      setTimeout(() => (t.style.display = "none"), 2000);
+    }
+  };
+  async function loadBooks() {
+    const r = await fetch("/api/books");
+    state.books = await r.json();
+    renderBooks();
+  }
+  function renderBooks() {
+    const g = $("catalogBookGrid");
+    if (!g) return;
+    let rows = state.books.filter(
+      (b) =>
+        (state.category === "All" || b.category === state.category) &&
+        `${b.title || ""} ${b.book_no || ""}`
+          .toLowerCase()
+          .includes(state.search.toLowerCase()),
+    );
+    $("catalogResultCount").textContent = String(rows.length);
+    g.innerHTML = rows
+      .map(
+        (b) =>
+          `<div><b>${b.title}</b><div>${b.book_no}</div><button data-b='${b.book_no}'>Reserve</button></div>`,
+      )
+      .join("");
+    g.querySelectorAll("button[data-b]").forEach(
+      (btn) =>
+        (btn.onclick = () =>
+          openReserveModal(
+            state.books.find((b) => String(b.book_no) === btn.dataset.b),
+          )),
+    );
+  }
+  function syncSessionUI() {
+    const sid = state.auth?.profile?.school_id || "";
+    $("accountMenuToggle").textContent = sid ? `Logged: ${sid}` : "Login";
+    $("logoutSessionBtn").style.display = sid ? "inline-block" : "none";
+    const h = $("reserveSchoolId");
+    if (h) h.value = sid;
+  }
+  async function verifyIdOnly() {
+    const school_id = $("userSchoolId").value.trim();
+    const r = await fetch("/api/verify_id", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ school_id }),
+    });
+    const d = await r.json();
+    if (!d.success) {
+      toast(d.message || "Login failed");
+      return;
+    }
+    state.auth = { token: d.token, profile: d.profile };
+    localStorage.setItem("bookPageAuth", JSON.stringify(state.auth));
+    localStorage.setItem("lbas_id", d.profile.school_id);
+    localStorage.setItem("lbas_token", d.token);
+    syncSessionUI();
+    if (state.selectedBook) openReserveModal(state.selectedBook);
+  }
+  function openReserveModal(book) {
+    state.selectedBook = book;
+    if (!state.auth) {
+      toast("Login required");
+      $("idLoginModal").style.display = "block";
+      return;
+    }
+    $("modalBookTitle").textContent = book.title || "";
+    $("modalBookNo").textContent = book.book_no || "";
+    $("modalBookAuthor").textContent = book.author || "";
+    $("modalBookCategory").textContent = book.category || "";
+    $("reserveSchoolId").value = state.auth.profile.school_id;
+    $("bookReserveModal").style.display = "block";
+  }
+  async function reserveSelectedBook() {
+    const pickupDate = $("reservePickupDate").value,
+      pickupTime = $("reservePickupTime").value,
+      contact_type = $("reserveContactType").value,
+      phone_number = $("reserveContactValue").value.trim();
+    if (!pickupDate || !pickupTime || !phone_number)
+      return toast("Complete fields");
+    const body = {
+      book_no: state.selectedBook.book_no,
+      school_id: state.auth.profile.school_id,
+      borrower_name: state.auth.profile.name || state.auth.profile.school_id,
+      pickup_schedule: `${pickupDate} ${pickupTime}`,
+      phone_number,
+      contact_type,
+      request_id: "REQ-" + Date.now().toString(36).toUpperCase(),
+      pickup_location: "Book Page",
+    };
+    const r = await fetch("/api/reserve", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: state.auth.token,
+      },
+      body: JSON.stringify(body),
+    });
+    const d = await r.json();
+    if (!d.success) return toast(d.message || "Failed");
+    $("bookReserveModal").style.display = "none";
+    loadBooks();
+  }
 
-function renderCategories(){const c=$('catalogCategoryPills');if(!c)return;const cats=['All',...new Set(state.books.map(b=>b.category||'Uncategorized'))];c.innerHTML=cats.map(cat=>`<button data-cat='${cat}'>${cat}</button>`).join('');c.querySelectorAll('button[data-cat]').forEach(btn=>btn.onclick=()=>{state.category=btn.dataset.cat;renderBooks();});}
-async function submitSignUp(){const pass=$('signUpPassword')?.value||'',confirm=$('signUpConfirm')?.value||'';if(pass!==confirm)return toast('Passwords do not match');const fd=new FormData();fd.append('name',$('signUpName')?.value||'');fd.append('school_id',$('signUpId')?.value||'');fd.append('email',$('signUpEmail')?.value||'');fd.append('password',pass);const f=$('signUpPhotoFile');if(f?.files?.[0])fd.append('photo',f.files[0]);const r=await fetch('/api/register_request',{method:'POST',body:fd});const d=await r.json();$('signUpSuccess').textContent=d.message||'';toast(d.success?'Registration request submitted':'Sign up failed');}
+  function renderCategories() {
+    const c = $("catalogCategoryPills");
+    if (!c) return;
+    const cats = [
+      "All",
+      ...new Set(state.books.map((b) => b.category || "Uncategorized")),
+    ];
+    c.innerHTML = cats
+      .map((cat) => `<button data-cat='${cat}'>${cat}</button>`)
+      .join("");
+    c.querySelectorAll("button[data-cat]").forEach(
+      (btn) =>
+        (btn.onclick = () => {
+          state.category = btn.dataset.cat;
+          renderBooks();
+        }),
+    );
+  }
+  async function submitSignUp() {
+    const pass = $("signUpPassword")?.value || "",
+      confirm = $("signUpConfirm")?.value || "";
+    if (pass !== confirm) return toast("Passwords do not match");
+    const fd = new FormData();
+    fd.append("name", $("signUpName")?.value || "");
+    fd.append("school_id", $("signUpId")?.value || "");
+    fd.append("email", $("signUpEmail")?.value || "");
+    fd.append("password", pass);
+    const f = $("signUpPhotoFile");
+    if (f?.files?.[0]) fd.append("photo", f.files[0]);
+    const r = await fetch("/api/register_request", {
+      method: "POST",
+      body: fd,
+    });
+    const d = await r.json();
+    $("signUpSuccess").textContent = d.message || "";
+    toast(d.success ? "Registration request submitted" : "Sign up failed");
+  }
 
-function restoreCachedAuth(){try{state.auth=JSON.parse(localStorage.getItem('bookPageAuth')||'null')}catch(e){}}
-function hydrateFromLBASSession(){if(state.auth)return;const id=localStorage.getItem('lbas_id'),token=localStorage.getItem('lbas_token');if(id&&token){state.auth={token,profile:{school_id:id,name:id}};}}
-window.openLoginModal=()=>$('idLoginModal').style.display='block';window.openSignUpModal=()=>$('signUpModal').style.display='block';
-$('verifyIdBtn')?.addEventListener('click',verifyIdOnly);$('reserveSubmitBtn')?.addEventListener('click',reserveSelectedBook);$('logoutSessionBtn')?.addEventListener('click',()=>{state.auth=null;localStorage.removeItem('bookPageAuth');syncSessionUI()});$('catalogSearchInput')?.addEventListener('input',e=>{state.search=e.target.value;renderBooks()});
-$('signUpSubmitBtn')?.addEventListener('click',submitSignUp);restoreCachedAuth();hydrateFromLBASSession();syncSessionUI();loadBooks().then(renderCategories);
+  function restoreCachedAuth() {
+    try {
+      state.auth = JSON.parse(localStorage.getItem("bookPageAuth") || "null");
+    } catch (e) {}
+  }
+  function hydrateFromLBASSession() {
+    if (state.auth) return;
+    const id = localStorage.getItem("lbas_id"),
+      token = localStorage.getItem("lbas_token");
+    if (id && token) {
+      state.auth = { token, profile: { school_id: id, name: id } };
+    }
+  }
+  window.openLoginModal = () => ($("idLoginModal").style.display = "block");
+  window.openSignUpModal = () => ($("signUpModal").style.display = "block");
+  $("verifyIdBtn")?.addEventListener("click", verifyIdOnly);
+  $("reserveSubmitBtn")?.addEventListener("click", reserveSelectedBook);
+  $("logoutSessionBtn")?.addEventListener("click", () => {
+    state.auth = null;
+    localStorage.removeItem("bookPageAuth");
+    syncSessionUI();
+  });
+  $("catalogSearchInput")?.addEventListener("input", (e) => {
+    state.search = e.target.value;
+    renderBooks();
+  });
+  $("signUpSubmitBtn")?.addEventListener("click", submitSignUp);
+  restoreCachedAuth();
+  hydrateFromLBASSession();
+  syncSessionUI();
+  loadBooks().then(renderCategories);
 })();
