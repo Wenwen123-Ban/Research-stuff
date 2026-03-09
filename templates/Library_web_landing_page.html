@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LBAS Library Landing Page</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/library_web_landing_page.css') }}" />
+</head>
+<body>
+  <header class="main-header">
+    <div class="header-content">
+      <div class="logo-section">
+        <img src="https://up.yimg.com/ib/th/id/OIP.3wZU8KYQ9wGoRl3eoloR0QHaHa?pid=Api&rs=1&c=1&qlt=95&w=114&h=114" alt="School Logo" class="school-logo" />
+        <div class="system-title">
+          <h1>Library Borrowing and Assistance System</h1>
+          <p class="mb-0">Welcome to the official library website</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="navbar navbar-expand-lg custom-nav sticky-top">
+    <div class="container">
+      <a class="navbar-brand fw-bold text-light" href="#home">LBAS</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#landingNav" aria-controls="landingNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="landingNav">
+        <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
+          <li class="nav-item"><a class="nav-link" href="#home">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="#news">News</a></li>
+          <li class="nav-item"><a class="nav-link" href="/books">Books</a></li>
+          <li class="nav-item"><a class="nav-link" href="#" onclick="openAboutModal(); return false;">About</a></li>
+          <li class="nav-item dropdown">
+            <a id="landingAccountMenuToggle" class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Account</a>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><button class="dropdown-item" type="button" onclick="toggleModal('userLoginModal', true)">User Login</button></li>
+              <li><button class="dropdown-item" type="button" onclick="toggleModal('adminLoginModal', true)">Admin Login</button></li>
+              <li><a class="dropdown-item" href="/lbas">MyAcc (LBAS)</a></li>
+              <li><button id="landingLogoutBtn" class="dropdown-item d-none" type="button">Logout</button></li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <main class="landing-main">
+    <section id="home" class="section-card hero-section">
+      <div class="section-head-row"><h2>Home</h2></div>
+      <div id="homeCardsGrid" class="home-cards-grid"></div>
+    </section>
+
+    <section id="news" class="section-card">
+      <div class="section-head-row"><h3>News</h3></div>
+      <div id="newsDesktopList" class="news-desktop-list"></div>
+      <div id="newsMobileStrip" class="news-mobile-strip"></div>
+      <div id="newsMobileHint" class="news-mobile-hint"><i class="fas fa-arrow-left me-2"></i>Swipe<i class="fas fa-arrow-right ms-2"></i></div>
+    </section>
+
+    <section id="leaderboard" class="section-card">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h3 class="mb-0">Monthly Leaderboard</h3>
+        <small class="text-light">Top borrowers and top borrowed books</small>
+      </div>
+      <div class="row g-3">
+        <div class="col-12 col-lg-6">
+          <div class="leaderboard-card">
+            <h5>Top Borrowers</h5>
+            <div id="landingTopBorrowers" class="small"></div>
+          </div>
+        </div>
+        <div class="col-12 col-lg-6">
+          <div class="leaderboard-card">
+            <h5>Top Books</h5>
+            <div id="landingTopBooks" class="small"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="main-footer">
+    <div class="footer-content">
+      <p class="mb-1">© 2026 Library Borrowing and Assistance System</p>
+      <small>Designed for students and library staff.</small>
+    </div>
+  </footer>
+
+  <div id="userLoginModal" class="news-modal-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <article class="news-modal-content login-modal">
+      <h4>User Login</h4>
+      <input id="userSchoolId" class="form-control mb-2" placeholder="School ID">
+      <button class="btn btn-primary w-100 mb-2" onclick="submitLandingLogin(false)">Verify ID</button>
+      <button class="btn btn-outline-secondary w-100 mb-2" data-close="userLoginModal">Cancel</button>
+      <button class="btn btn-link w-100" type="button" id="openSignUpFromLoginBtn">Create an account request</button>
+    </article>
+  </div>
+
+  <div id="adminLoginModal" class="news-modal-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <article class="news-modal-content login-modal">
+      <h4>Admin Login</h4>
+      <input id="adminSchoolId" class="form-control mb-2" placeholder="Admin ID">
+      <input id="adminPassword" type="password" class="form-control mb-3" placeholder="Password">
+      <button class="btn btn-primary w-100 mb-2" onclick="submitLandingLogin(true)">Login</button>
+      <button class="btn btn-outline-secondary w-100" data-close="adminLoginModal">Cancel</button>
+    </article>
+  </div>
+
+  <button id="aboutTriggerBtn" onclick="openAboutModal()" title="About LBAS" aria-label="About LBAS">
+    <i class="fas fa-info"></i>
+  </button>
+
+  <div id="constructionToast" class="construction-toast" role="status" aria-live="polite">To reserve a book, please log in first.</div>
+
+  <div id="bookReserveModal" class="news-modal-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <article class="news-modal-content book-reserve-modal">
+      <button class="news-modal-close" type="button" data-close="bookReserveModal">×</button>
+      <div class="reserve-two-panel">
+        <section class="reserve-book-panel">
+          <p class="reserve-label">Selected Book</p>
+          <h4 id="modalBookTitle" class="reserve-book-title">-</h4>
+          <p id="modalBookAuthor" class="reserve-book-author">-</p>
+          <div class="reserve-book-meta">
+            <span id="modalBookNo" class="book-code-pill"></span>
+            <span id="modalBookCategory" class="book-cat-pill"></span>
+          </div>
+          <span id="modalBookStatus" class="catalog-status-badge">Status</span>
+        </section>
+
+        <section class="reserve-form-panel">
+          <h5 class="mb-3">Reserve this book</h5>
+          <div class="row g-2">
+            <div class="col-12 col-md-6">
+              <label class="form-label small mb-1">Pickup Date</label>
+              <input id="reservePickupDate" type="date" class="form-control" />
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label small mb-1">Pickup Time</label>
+              <input id="reservePickupTime" type="time" class="form-control" />
+            </div>
+            <div class="col-12 col-md-4">
+              <label class="form-label small mb-1">Contact Type</label>
+              <select id="reserveContactType" class="form-select">
+                <option value="phone">Phone</option>
+                <option value="email">Email</option>
+              </select>
+            </div>
+            <div class="col-12 col-md-8">
+              <label class="form-label small mb-1">Contact Value</label>
+              <input id="reserveContactValue" class="form-control" placeholder="09XXXXXXXXX" />
+            </div>
+          </div>
+          <button id="reserveSubmitBtn" class="btn btn-primary w-100 mt-3">Confirm Reservation</button>
+        </section>
+      </div>
+    </article>
+  </div>
+
+  <div id="newsReadModal" class="news-modal-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <button class="news-modal-close" type="button" data-close="newsReadModal">×</button>
+    <article class="news-modal-content">
+      <h2 id="newsModalTitle"></h2>
+      <p id="newsModalMeta" class="news-modal-meta"></p>
+      <img id="newsModalImage" class="news-modal-image" alt="Post image" />
+      <p id="newsModalBody" class="news-modal-body"></p>
+    </article>
+  </div>
+
+  <div id="imageLightboxModal" class="news-modal-overlay image-lightbox" role="dialog" aria-modal="true" aria-hidden="true">
+    <button class="news-modal-close" type="button" data-close="imageLightboxModal">×</button>
+    <img id="lightboxImage" class="lightbox-image" alt="Expanded image" />
+  </div>
+
+  <div id="aboutModalBackdrop" role="dialog" aria-modal="true" aria-hidden="true" onclick="if (event.target === this) closeAboutModal();">
+    <div id="aboutModal">
+      <article class="about-modal-card" onclick="event.stopPropagation();">
+        <button class="about-close-x" type="button" onclick="closeAboutModal()" aria-label="Close about modal">×</button>
+        <div class="nav-logo-box mx-auto"><span>LBAS</span></div>
+        <h3 class="about-modal-title">About LBAS</h3>
+        <p class="text-muted small mb-3">Library Borrowing and Assistance System</p>
+        <hr>
+        <p style="font-size:0.92rem; color:#444; line-height:1.7; text-align:center; margin: 16px 0;">LBAS is a school library management system built to help students browse, reserve, and borrow books — whether on campus via school WiFi or from home via the internet. Designed to work fully offline on LAN and online via Cloudflare Tunnel.</p>
+        <div class="about-created-by">Created by</div>
+        <div class="about-creator-pill">LBAS Research Group</div>
+        <p class="text-muted small mb-4">System Version 7.2 Beta</p>
+        <button class="btn w-100 text-white" style="background: var(--blue, #1565c0);" type="button" onclick="closeAboutModal()">Got it!</button>
+      </article>
+    </div>
+  </div>
+
+
+
+  <div id="signUpModal" class="lbas-modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="lbas-modal-card signup-card">
+      <button class="lbas-modal-close" type="button" id="signUpCloseBtn">×</button>
+      <h3 class="lbas-modal-title">New Application</h3>
+      <p class="lbas-modal-subtitle">Request library access from the Librarian.</p>
+
+      <div class="signup-upload-circle" id="signUpPhotoCircle">
+        <i class="fas fa-camera signup-upload-icon" id="signUpCameraIcon"></i>
+        <img id="signUpPhotoPreview" class="signup-photo-preview" src="" alt="Selected ID photo" hidden />
+      </div>
+      <input type="file" id="signUpPhotoFile" accept="image/*" hidden />
+      <p class="signup-photo-hint">Tap circle to add ID photo (optional)</p>
+
+      <hr>
+
+      <div class="lbas-form-group" id="fgSignUpName">
+        <label for="signUpName">Full Name</label>
+        <input type="text" id="signUpName" class="lbas-input" placeholder="e.g. Juan Dela Cruz" />
+      </div>
+
+      <div class="lbas-form-group" id="fgSignUpId">
+        <label for="signUpId">School ID Number</label>
+        <input type="text" id="signUpId" class="lbas-input" placeholder="e.g. 2023-0015" />
+      </div>
+
+      <div class="lbas-form-group" id="fgSignUpEmail">
+        <label for="signUpEmail">Email Address</label>
+        <input type="email" id="signUpEmail" class="lbas-input" placeholder="your@email.com" />
+        <small class="signup-field-hint">You will be notified here once your account is approved.</small>
+      </div>
+
+      <div class="lbas-form-group" id="fgSignUpPassword">
+        <label for="signUpPassword">Create Password</label>
+        <input type="password" id="signUpPassword" class="lbas-input" placeholder="••••••••" />
+      </div>
+
+      <div class="lbas-form-group" id="fgSignUpConfirm">
+        <label for="signUpConfirm">Confirm Password</label>
+        <input type="password" id="signUpConfirm" class="lbas-input" placeholder="••••••••" />
+      </div>
+
+      <div id="signUpError" class="lbas-error-msg" hidden></div>
+
+      <div id="signUpSuccess" class="signup-success-msg" hidden>
+        <i class="fas fa-check-circle"></i>
+        <div>
+          <strong>Application Sent!</strong>
+          <p>Your request has been forwarded to the Librarian. You cannot log in until approved. You will be notified at <span id="signUpSuccessEmail" class="signup-email-highlight"></span>.</p>
+        </div>
+      </div>
+
+      <button class="lbas-btn-primary" id="signUpSubmitBtn" type="button">
+        <i class="fas fa-paper-plane"></i>
+        Submit Request
+      </button>
+
+      <button class="lbas-btn-secondary" id="signUpCancelBtn" type="button">Cancel</button>
+
+      <div class="lbas-modal-footer-link" id="signUpFooterLink">
+        Already have an account?
+        <span id="signUpLoginLink">Log In</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='js/library_web_landing_page.js') }}"></script>
+</body>
+</html>
